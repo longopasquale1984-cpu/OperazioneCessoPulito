@@ -35,8 +35,13 @@ jobs:
       - name: Export
         run: |
           godot --headless --editor --import --path .
-          godot --headless --path . --export-debug Android "$PWD/OperazioneCessoPulito.apk"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          godot --headless --verbose --path . --export-debug Android "$PWD/OperazioneCessoPulito.apk"
           test -s OperazioneCessoPulito.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify OperazioneCessoPulito.apk
       - uses: actions/upload-artifact@v4
         with:
           name: OperazioneCessoPulito
