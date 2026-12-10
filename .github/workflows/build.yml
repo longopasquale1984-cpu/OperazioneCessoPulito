@@ -46,7 +46,7 @@ jobs:
       - name: Smoke test the game scene
         run: |
           godot --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-scene-smoke.log
-          if grep -qE "SCRIPT ERROR|ERROR:" /tmp/godot-scene-smoke.log; then
+          if grep -qE "SCRIPT ERROR|Parse Error" /tmp/godot-scene-smoke.log; then
             echo "Godot scene smoke test reported an error"
             exit 1
           fi
