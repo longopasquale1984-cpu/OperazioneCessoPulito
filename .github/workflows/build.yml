@@ -1,0 +1,32 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure export
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates
+          cp -r /root/.local/share/godot/export_templates/* ~/.local/share/godot/export_templates/ 2>/dev/null || true
+          mkdir -p ~/.config/godot
+          keytool -genkeypair -keystore /tmp/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
+          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "/tmp/debug.keystore"\n' "${ANDROID_HOME:-/opt/android-sdk}" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.3.tres
+      - name: Export
+        run: |
+          godot --headless --editor --import --path . 
+          godot --headless --path . --export-debug Android "$PWD/OperazioneCessoPulito.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OperazioneCessoPulito
+          path: OperazioneCessoPulito.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1
+          files: OperazioneCessoPulito.apk
