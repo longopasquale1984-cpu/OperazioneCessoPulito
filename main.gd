@@ -3,7 +3,9 @@ extends Node3D
 var player: Node3D
 var camera: Camera3D
 var character_sprite: AnimatedSprite3D
-var walk_phase := 0.0
+var vertical_speed := 0.0
+var jump_was_pressed := false
+var facing_left := false
 var idle_phase := 0.0
 var stick := Vector2.ZERO
 var finger := -1
@@ -63,23 +65,23 @@ func _ready():
 	sun.shadow_enabled = true
 	var floor_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(200,200)
+	plane.size = Vector2(500,500)
 	floor_mesh.mesh = plane
 	var floor_material := StandardMaterial3D.new()
-	floor_material.albedo_color = Color("#73b255")
+	floor_material.albedo_color = Color("#6eaa4f")
 	floor_material.roughness = 0.95
 	floor_mesh.material_override = floor_material
 	add_child(floor_mesh)
 	player = Node3D.new()
 	player.name = "Pasquale"
-	player.rotation.y = PI/4.0
 	add_child(player)
 	_build_character()
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
-	camera.position = Vector3(2.9,4.0,2.9)
-	camera.fov = 55.0
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 7.0
+	camera.position = Vector3(0,2.4,14.0)
 	camera.look_at(Vector3(0,1.4,0))
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -128,22 +130,29 @@ func _input(event):
 		hud.queue_redraw()
 
 func _process(delta):
-	var input := stick + Input.get_vector("ui_left","ui_right","ui_up","ui_down")
-	input = input.limit_length()
-	var direction := Vector3(input.x+input.y,0,input.y-input.x)/sqrt(2.0)
-	var movement_amount := direction.length()
-	idle_phase += delta
-	if movement_amount > 0.05:
-		player.position.x += direction.x*3.5*delta
-		player.position.z += direction.z*3.5*delta
-		player.rotation.y = lerp_angle(player.rotation.y,atan2(direction.x,direction.z),min(delta*12.0,1.0))
-		walk_phase += delta*10.0
-		player.position.y = abs(sin(walk_phase*2.0))*0.04*movement_amount
-		character_sprite.play("walk")
+	var horizontal := clampf(stick.x + Input.get_axis("ui_left", "ui_right"), -1.0, 1.0)
+	var jump_input := stick.y < -0.65 or Input.is_action_pressed("ui_up") or Input.is_action_pressed("ui_accept")
+	var grounded := player.position.y <= 0.001
+	if jump_input and not jump_was_pressed and grounded:
+		vertical_speed = 6.2
+	jump_was_pressed = jump_input
+	if not grounded or vertical_speed > 0.0:
+		vertical_speed -= 16.0 * delta
+		player.position.y = maxf(0.0, player.position.y + vertical_speed * delta)
+		if player.position.y == 0.0:
+			vertical_speed = 0.0
 	else:
-		player.position.y = sin(idle_phase*2.0)*0.012
-		character_sprite.play("idle")
-	camera.position = camera.position.lerp(player.position+Vector3(2.9,4.0,2.9),min(delta*5.0,1.0))
-	camera.look_at(player.position+Vector3(0,1.4,0))
+		player.position.y = 0.0
+	var movement_amount := absf(horizontal)
+	if movement_amount > 0.05:
+		player.position.x += horizontal * 4.0 * delta
+		facing_left = horizontal < 0.0
+		character_sprite.flip_h = facing_left
+		if character_sprite.animation != "walk":
+			character_sprite.play("walk")
+	else:
+		if character_sprite.animation != "idle":
+			character_sprite.play("idle")
+	camera.position = camera.position.lerp(Vector3(player.position.x, 2.4, 14.0), minf(delta * 5.0, 1.0))
+	camera.look_at(Vector3(player.position.x, 1.4, 0.0))
 	hud.queue_redraw()
-
