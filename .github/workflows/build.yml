@@ -62,3 +62,4 @@ jobs:
         with:
           tag_name: v0.1
           files: OperazioneCessoPulito.apk
+          overwrite_files: true
