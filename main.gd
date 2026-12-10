@@ -134,7 +134,7 @@ func _build_character() -> void:
 	for strand in range(2):
 		for bead_index in range(19):
 			var t := float(bead_index) / 18.0
-			var x := lerp(-0.31,0.31,t)
+			var x: float = lerpf(-0.31,0.31,t)
 			var y := 1.83 - sin(t*PI)*(0.42 + float(strand)*0.12)
 			var z := 0.38 + float(strand)*0.025
 			_sphere(player, "Perla"+str(strand)+"_"+str(bead_index), Vector3(x,y,z), Vector3.ONE*0.055, bead_colors[(bead_index+strand)%bead_colors.size()])
