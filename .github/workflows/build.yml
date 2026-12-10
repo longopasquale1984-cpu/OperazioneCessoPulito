@@ -27,6 +27,13 @@ jobs:
           unzip -q /tmp/templates.zip -d /tmp/godot-templates
           mkdir -p ~/.local/share/godot/export_templates
           mv /tmp/godot-templates/templates ~/.local/share/godot/export_templates/4.3.stable
+      - name: Install Blender and build Pasquale 3D model
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --background --python tools/build_pasquale.py
+          test -s assets/pasquale.glb
+          godot --headless --editor --import --path .
       - name: Configure export
         run: |
           mkdir -p ~/.config/godot ~/.android
@@ -67,6 +74,6 @@ jobs:
           path: OperazioneCessoPulito.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.2
+          tag_name: v0.1.3
           files: OperazioneCessoPulito.apk
           overwrite_files: true
