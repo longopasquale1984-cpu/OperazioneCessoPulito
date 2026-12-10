@@ -30,16 +30,22 @@ jobs:
       - name: Configure export
         run: |
           mkdir -p ~/.config/godot ~/.android
+          test -x "$JAVA_HOME/bin/java"
+          test -d "$ANDROID_HOME/platforms/android-34"
+          test -f ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk
           keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
           printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" "$HOME/.android/debug.keystore" > ~/.config/godot/editor_settings-4.3.tres
       - name: Export
         run: |
           godot --headless --editor --import --path .
+          cat ~/.config/godot/editor_settings-4.3.tres | grep -E "export/android|java_sdk" || true
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
           "$ANDROID_HOME/platform-tools/adb" start-server
-          godot --headless --verbose --path . --export-debug Android "$PWD/OperazioneCessoPulito.apk"
+          mkdir -p "$RUNNER_TEMP/apk"
+          godot --headless --verbose --path . --export-debug Android "$RUNNER_TEMP/apk/OperazioneCessoPulito.apk"
+          cp "$RUNNER_TEMP/apk/OperazioneCessoPulito.apk" .
           test -s OperazioneCessoPulito.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify OperazioneCessoPulito.apk
       - uses: actions/upload-artifact@v4
