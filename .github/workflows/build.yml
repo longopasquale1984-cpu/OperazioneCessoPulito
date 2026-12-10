@@ -30,8 +30,8 @@ jobs:
       - name: Install Blender and build Pasquale 3D model
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
-          blender --background --python tools/build_pasquale.py
+          sudo apt-get install -y blender python3-numpy
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python tools/build_pasquale.py
           test -s assets/pasquale.glb
           godot --headless --editor --import --path .
       - name: Configure export
