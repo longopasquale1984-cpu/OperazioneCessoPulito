@@ -17,6 +17,8 @@ func _material(color: Color, roughness: float = 0.82) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = roughness
+	material.metallic = 0.0
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	return material
 
 func _sphere(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -69,14 +71,14 @@ func _box(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, color:
 	return item
 
 func _build_character() -> void:
-	var skin := Color("#b87556")
-	var skin_light := Color("#c98566")
-	var beard := Color("#45423d")
-	var black := Color("#17191c")
-	var pants_color := Color("#292d31")
-	var tattoo := Color("#25211f")
-	var straw := Color("#c7a86c")
-	var bead_colors := [Color("#dfc38d"), Color("#b9935d"), Color("#ead5a9")]
+	var skin := Color("#e0a078")
+	var skin_light := Color("#f0ad84")
+	var beard := Color("#4b413a")
+	var black := Color("#11151c")
+	var pants_color := Color("#293845")
+	var tattoo := Color("#211d1a")
+	var straw := Color("#e7bd60")
+	var bead_colors := [Color("#f0d08b"), Color("#b97835"), Color("#ffe4ac")]
 
 	_sphere(player, "Pantaloni", Vector3(0,0.77,0), Vector3(0.74,0.46,0.48), pants_color)
 	_sphere(player, "Canottiera", Vector3(0,1.38,0), Vector3(0.91,0.91,0.54), black)
@@ -143,22 +145,29 @@ func _ready():
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color("#a9bdce")
+	env.environment.background_color = Color("#83d1ff")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color.WHITE
-	env.environment.ambient_light_energy = 0.7
+	env.environment.ambient_light_energy = 1.15
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	add_child(sun)
-	sun.rotation_degrees = Vector3(-55,-35,0)
+	sun.rotation_degrees = Vector3(-45,-35,0)
+	sun.light_color = Color("#fff1d2")
+	sun.light_energy = 1.35
 	sun.shadow_enabled = true
 	var floor_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(200,200)
 	floor_mesh.mesh = plane
-	var floor_material := _material(Color("#82949b"))
+	var floor_material := _material(Color("#83bd55"))
 	floor_mesh.material_override = floor_material
 	add_child(floor_mesh)
+	var grid_color := Color("#65993f")
+	for grid_index in range(-10,11):
+		var grid_offset := float(grid_index)*10.0
+		_box(floor_mesh, "GrigliaX"+str(grid_index), Vector3(grid_offset,0.012,0), Vector3(0.055,0.01,200), grid_color)
+		_box(floor_mesh, "GrigliaZ"+str(grid_index), Vector3(0,0.012,grid_offset), Vector3(200,0.01,0.055), grid_color)
 	player = Node3D.new()
 	player.name = "Pasquale"
 	player.rotation.y = PI/4.0
@@ -167,7 +176,8 @@ func _ready():
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
-	camera.position = Vector3(5,6,5)
+	camera.position = Vector3(3.8,5.4,3.8)
+	camera.fov = 55.0
 	camera.look_at(Vector3(0,1.25,0))
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -178,11 +188,11 @@ func _ready():
 	hud.draw.connect(draw_hud)
 
 func draw_hud():
-	if not joystick_visible:
-		return
-	hud.draw_circle(joystick_center,85,Color(0,0,0,.25))
-	hud.draw_arc(joystick_center,85,0,TAU,64,Color(1,1,1,.6),3)
-	hud.draw_circle(joystick_center+stick*60,32,Color(1,1,1,.7))
+	var center := joystick_center if joystick_visible else Vector2(115,hud.size.y-115)
+	var knob_offset := stick*60 if joystick_visible else Vector2.ZERO
+	hud.draw_circle(center,85,Color(0,0,0,.32))
+	hud.draw_arc(center,85,0,TAU,64,Color(1,1,1,.85),4)
+	hud.draw_circle(center+knob_offset,32,Color(1,1,1,.82))
 
 func _input(event):
 	var screen_width := get_viewport().get_visible_rect().size.x
@@ -234,6 +244,6 @@ func _process(delta):
 		var idle_sway := sin(idle_phase*1.6+float(i)*PI)*0.025*(1.0-movement_amount)
 		legs[i].rotation.x = swing + idle_sway
 		arms[i].rotation.x = -swing*0.65 + idle_sway
-	camera.position = camera.position.lerp(player.position+Vector3(5,6,5),min(delta*5.0,1.0))
+	camera.position = camera.position.lerp(player.position+Vector3(3.8,5.4,3.8),min(delta*5.0,1.0))
 	camera.look_at(player.position+Vector3(0,1.25,0))
 	hud.queue_redraw()

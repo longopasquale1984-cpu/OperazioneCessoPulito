@@ -43,6 +43,13 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/debug_keystore = "$HOME/.android/debug.keystore"
           EOF
+      - name: Smoke test the game scene
+        run: |
+          godot --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-scene-smoke.log
+          if grep -qE "SCRIPT ERROR|ERROR:" /tmp/godot-scene-smoke.log; then
+            echo "Godot scene smoke test reported an error"
+            exit 1
+          fi
       - name: Export
         run: |
           godot --headless --editor --import --path .
@@ -60,6 +67,6 @@ jobs:
           path: OperazioneCessoPulito.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.1
+          tag_name: v0.1.2
           files: OperazioneCessoPulito.apk
           overwrite_files: true
