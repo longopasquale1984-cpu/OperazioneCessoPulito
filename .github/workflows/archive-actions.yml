@@ -1,0 +1,54 @@
+name: Verifica e pulizia APK temporanei
+on:
+  push:
+    branches: [maintenance/actions-20261221]
+    paths: [.github/workflows/archive-actions.yml]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import os, requests, hashlib, zipfile, io, json, time
+          from concurrent.futures import ThreadPoolExecutor
+          repo=os.environ['GITHUB_REPOSITORY']
+          base='https://api.github.com/repos/'+repo
+          def api(path,method='GET',**kw):
+              for i in range(4):
+                  r=requests.request(method,path if path.startswith('https://') else base+path,headers={'Content-Type':'application/zip' if path.startswith('https://uploads.') else 'application/json','Authorization':'Bearer '+os.environ['GH_TOKEN']},timeout=150,**kw)
+                  if r.status_code<500 or method!='GET': break
+                  time.sleep(3)
+              r.raise_for_status()
+              return r
+          def digest(b): return 'sha256:'+hashlib.sha256(b).hexdigest()
+          ids=set([16461360465,16458919230,16457189447,16455727040,16455345861,16452574551,16448751538,16448115984,16447822080])
+          items=[]
+          for page in range(1,10):
+              data=api(f'/actions/artifacts?per_page=100&page={page}').json()['artifacts']
+              items.extend(x for x in data if x['id'] in ids and not x['expired'] and x['created_at']<'2026-12-20' and x['name'].startswith("OperazioneCessoPulito"))
+              if len(data)<100: break
+          assert items and len(set(a['id'] for a in items))==len(items)
+          print('Selected',len(items),flush=True)
+          def download(a):
+              b=api('/actions/artifacts/'+str(a['id'])+'/zip').content
+              assert digest(b)==a['digest']
+              with zipfile.ZipFile(io.BytesIO(b)) as z:
+                  files=[f for f in z.infolist() if not f.is_dir()]
+                  assert len(files)==1 and files[0].filename.lower().endswith('.apk')
+                  apk=digest(z.read(files[0]))
+              return b,apk
+          remove=[]
+          published={a['digest'] for r in api('/releases?per_page=100').json() if not r['draft'] for a in r['assets'] if a['name']=='OperazioneCessoPulito.apk' and a['state']=='uploaded'}
+          for a in items:
+              if download(a)[1] in published: remove.append(a)
+          print('Verified',len(remove),flush=True)
+          for a in remove:
+              api('/actions/artifacts/'+str(a['id']),'DELETE')
+              time.sleep(.25)
+          print('Deleted',len(remove),sum(x['size_in_bytes'] for x in remove),flush=True)
